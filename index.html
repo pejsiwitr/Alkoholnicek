@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#121212" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Moje sbírka</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg-base: #111111;
+      --bg-surface: rgba(255, 255, 255, 0.045);
+      --bg-surface-strong: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent: #e5a01d;
+      --accent-dark: #2a1d05;
+      --glow-rgb: 229, 160, 29;
+      --font-main: "Segoe WP", "Segoe UI", "Open Sans", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-main);
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.4s ease;
+    }
+
+    /* Dynamic Detail Background & Watermark */
+    #dynamic-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      overflow: hidden;
+    }
+    #dynamic-backdrop.active {
+      opacity: 1;
+    }
+    #backdrop-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 18%, rgba(var(--glow-rgb), 0.34) 0%, rgba(var(--glow-rgb), 0.12) 45%, rgba(12, 12, 12, 0.96) 85%);
+    }
+    #backdrop-watermark-img {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      width: 145%;
+      max-width: none;
+      transform: translate(-50%, -20%) rotate(-12deg) scale(1.25);
+      opacity: 0.085;
+      filter: grayscale(100%) contrast(150%) brightness(120%);
+      mix-blend-mode: screen;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    }
+    #backdrop-watermark-text {
+      position: absolute;
+      top: 52%;
+      left: -10%;
+      right: -10%;
+      transform: rotate(-14deg);
+      font-size: 4.5rem;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.045);
+      white-space: nowrap;
+      user-select: none;
+      text-align: center;
+      line-height: 0.95;
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px 16px 96px 16px;
+    }
+
+    /* Typography */
+    h1, h2, h3 {
+      font-weight: 300;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .page-title {
+      font-size: 2rem;
+      line-height: 1.15;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Header */
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+    .header-badge {
+      background: rgba(var(--glow-rgb), 0.16);
+      border: 1px solid rgba(var(--glow-rgb), 0.35);
+      color: var(--accent);
+      padding: 8px 10px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Search */
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .search-box input {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 11px 36px 11px 38px;
+      color: var(--text-main);
+      font-family: var(--font-main);
+      font-size: 0.95rem;
+      font-weight: 300;
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .clear-search {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* Filter Pills */
+    .pills-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .pills-row::-webkit-scrollbar {
+      display: none;
+    }
+    .pill {
+      flex: 0 0 auto;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-family: var(--font-main);
+      font-size: 0.85rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #111111;
+      border-color: var(--accent);
+      font-weight: 500;
+    }
+    .sub-pills-row {
+      margin-top: 2px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .sub-pill {
+      font-size: 0.8rem;
+      padding: 5px 12px;
+    }
+
+    /* Sort Bar */
+    .sort-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 0 12px 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .sort-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-main);
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 0;
+    }
+    .sort-btn span {
+      color: var(--accent);
+      font-weight: 400;
+    }
+
+    /* Bottle Cards */
+    .bottle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bottle-card {
+      position: relative;
+      display: flex;
+      gap: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+      overflow: hidden;
+    }
+    .bottle-card:active {
+      transform: scale(0.985);
+    }
+    .card-thumb-wrap {
+      width: 72px;
+      height: 92px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at center, rgba(var(--card-rgb, 229, 160, 29), 0.32) 0%, rgba(18, 18, 18, 0.95) 85%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .card-thumb-wrap img {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+    }
+    .card-thumb-placeholder {
+      color: var(--text-muted);
+      opacity: 0.5;
+    }
+    .card-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .card-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .card-tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(var(--card-rgb, 229, 160, 29), 0.16);
+      color: var(--card-accent, var(--accent));
+      border: 1px solid rgba(var(--card-rgb, 229, 160, 29), 0.3);
+      white-space: nowrap;
+      margin-left: auto;
+    }
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-meta {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .card-rating {
+      color: var(--card-accent, var(--accent));
+      font-weight: 500;
+    }
+    .card-note {
+      font-size: 0.82rem;
+      color: #c4c4cc;
+      margin-top: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 1.35;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state h3 {
+      font-size: 1.25rem;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    /* Floating Action Button */
+    .fab-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 78px;
+      z-index: 20;
+      background: var(--accent);
+      color: #111111;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-family: var(--font-main);
+      font-size: 0.95rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+    .fab-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: rgba(18, 18, 18, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 30;
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-main);
+      font-size: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px 12px;
+    }
+    .nav-item.active {
+      color: var(--accent);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+
+    /* Detail View */
+    .detail-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--text-main);
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+    .icon-btn.accent {
+      color: var(--accent);
+    }
+    .detail-hero {
+      width: 100%;
+      height: 240px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 50%, rgba(var(--glow-rgb), 0.35) 0%, rgba(16, 16, 16, 0.85) 80%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+    .detail-hero img {
+      max-height: 88%;
+      max-width: 85%;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.6));
+    }
+    .detail-title {
+      font-size: 1.85rem;
+      font-weight: 300;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .detail-cat-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(var(--glow-rgb), 0.16);
+      border: 1px solid rgba(var(--glow-rgb), 0.35);
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .detail-rating-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+    .stars-display {
+      color: var(--accent);
+      letter-spacing: 2px;
+      font-size: 1.15rem;
+    }
+    .detail-subline {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    .section-heading {
+      font-size: 0.95rem;
+      font-weight: 400;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .notes-card {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: #e4e4e7;
+      margin-bottom: 18px;
+      white-space: pre-wrap;
+    }
+    .notes-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .specs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+      font-size: 0.9rem;
+    }
+    .spec-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+    }
+    .spec-item strong {
+      color: var(--text-main);
+      font-weight: 400;
+    }
+    .primary-action-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #111111;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-family: var(--font-main);
+      font-size: 1rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    /* Form View */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .form-control {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--text-main);
+      font-family: var(--font-main);
+      font-size: 0.95rem;
+      font-weight: 300;
+      outline: none;
+    }
+    .form-control:focus {
+      border-color: var(--accent);
+    }
+    select.form-control option {
+      background: #1a1a1a;
+      color: #f4f4f5;
+    }
+    .photo-upload-box {
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      background: var(--bg-surface);
+      cursor: pointer;
+    }
+    .photo-preview-wrap {
+      position: relative;
+      display: inline-block;
+      margin-top: 10px;
+    }
+    .photo-preview-wrap img {
+      max-height: 150px;
+      border-radius: 10px;
+    }
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip-btn {
+      background: var(--bg-surface-strong);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-family: var(--font-main);
+      cursor: pointer;
+    }
+    .color-swatches {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .swatch.selected {
+      border-color: #ffffff;
+      transform: scale(1.1);
+    }
+    .star-picker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .star-picker input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+    .rating-badge {
+      font-size: 1.2rem;
+      color: var(--accent);
+      min-width: 54px;
+      text-align: right;
+    }
+    .two-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .danger-btn {
+      width: 100%;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 12px;
+      padding: 12px;
+      font-family: var(--font-main);
+      font-size: 0.92rem;
+      margin-top: 12px;
+      cursor: pointer;
+    }
+
+    /* Categories & Backup Views */
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .cat-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .cat-name {
+      font-size: 1.05rem;
+      font-weight: 400;
+      color: var(--accent);
+    }
+    .sub-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sub-tag-item {
+      background: var(--bg-surface-strong);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sub-tag-item button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.9rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 82px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #27272a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Dynamic Detail Backdrop -->
+  <div id="dynamic-backdrop">
+    <div id="backdrop-glow"></div>
+    <img id="backdrop-watermark-img" alt="" />
+    <div id="backdrop-watermark-text"></div>
+  </div>
+
+  <div class="app-container">
+
+    <!-- VIEW 1: COLLECTION LIST -->
+    <div id="view-list" class="view active">
+      <div class="top-header">
+        <div>
+          <h1 class="page-title">Moje sbírka</h1>
+          <div class="subtitle" id="collection-stats">0 lahví • Osobní sbírka</div>
+        </div>
+        <div class="header-badge" title="Offline databáze">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M9 3h6v3l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3V3z"/>
+            <path d="M7 13h10"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input type="text" id="search-input" placeholder="Hledat lahev, místo nebo poznámku..." />
+        <button class="clear-search" id="clear-search-btn">✕</button>
+      </div>
+
+      <div class="pills-row" id="category-pills"></div>
+      <div class="pills-row sub-pills-row" id="subcategory-pills" style="display:none;"></div>
+
+      <div class="sort-bar">
+        <div id="filtered-count">Zobrazeno: 0</div>
+        <button class="sort-btn" id="sort-toggle-btn">
+          Řazeno: <span id="sort-label">Nejlepší ↓</span>
+        </button>
+      </div>
+
+      <div class="bottle-list" id="bottle-list"></div>
+    </div>
+
+    <!-- VIEW 2: BOTTLE DETAIL -->
+    <div id="view-detail" class="view">
+      <div class="detail-topbar">
+        <button class="icon-btn" id="detail-back-btn" title="Zpět">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <span style="font-size:1.05rem;">Detail lahve</span>
+        <div style="display:flex; gap:4px;">
+          <button class="icon-btn accent" id="detail-fav-btn" title="Oblíbené">
+            <svg id="detail-fav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="detail-hero" id="detail-hero">
+        <img id="detail-img" alt="Lahev" />
+      </div>
+
+      <h2 class="detail-title" id="detail-title"></h2>
+      <div class="detail-cat-pill" id="detail-cat-pill"></div>
+
+      <div class="detail-rating-row">
+        <strong id="detail-rating-num" style="font-weight:500;"></strong>
+        <span class="stars-display" id="detail-stars"></span>
+      </div>
+      <div class="detail-subline" id="detail-subline"></div>
+
+      <div class="section-heading">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+          <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+        Moje poznámky
+      </div>
+      <div class="notes-card">
+        <div id="detail-notes"></div>
+        <div class="notes-footer" id="detail-notes-footer"></div>
+      </div>
+
+      <div class="section-heading">Specifikace</div>
+      <div class="specs-list">
+        <div class="spec-item" id="spec-date-row">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>Datum pořízení: <strong id="spec-date"></strong></span>
+        </div>
+        <div class="spec-item" id="spec-place-row">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span>Místo pořízení: <strong id="spec-place"></strong></span>
+        </div>
+        <div class="spec-item" id="spec-price-row">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+          </svg>
+          <span>Cena pořízení: <strong id="spec-price"></strong></span>
+        </div>
+      </div>
+
+      <button class="primary-action-btn" id="detail-edit-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+        Upravit záznam
+      </button>
+    </div>
+
+    <!-- VIEW 3: ADD / EDIT FORM -->
+    <div id="view-form" class="view">
+      <div class="detail-topbar">
+        <button class="icon-btn" id="form-cancel-btn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <span style="font-size:1.05rem;" id="form-header-title">Nová lahev</span>
+        <div style="width:38px;"></div>
+      </div>
+
+      <form id="bottle-form">
+        <input type="hidden" id="entry-id" />
+
+        <div class="form-group">
+          <label class="form-label">Fotografie lahve (z galerie nebo fotoaparátu)</label>
+          <div class="photo-upload-box" id="photo-drop-area">
+            <div style="color:var(--accent); margin-bottom:4px;">📷 Vybrat nebo vyfotit lahev</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Barvy pozadí a vodoznak etikety se nastaví automaticky</div>
+            <div class="photo-preview-wrap" id="photo-preview-wrap" style="display:none;">
+              <img id="form-photo-preview" alt="Náhled" />
+            </div>
+          </div>
+          <input type="file" id="photo-file-input" accept="image/*" style="display:none;" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Barevné ladění pozadí</label>
+          <div class="color-swatches" id="color-swatches">
+            <button type="button" class="swatch selected" data-rgb="auto" style="background:conic-gradient(#e5a01d, #10b981, #3b82f6, #ef4444, #e5a01d);" title="Automaticky z fotky"></button>
+            <button type="button" class="swatch" data-rgb="229, 160, 29" style="background:#e5a01d;" title="Zlatá / Whisky"></button>
+            <button type="button" class="swatch" data-rgb="34, 155, 86" style="background:#229b56;" title="Smaragdová / Bylinná"></button>
+            <button type="button" class="swatch" data-rgb="215, 58, 73" style="background:#d73a49;" title="Karmínová / Červená"></button>
+            <button type="button" class="swatch" data-rgb="45, 136, 224" style="background:#2d88e0;" title="Safírová / Gin"></button>
+            <button type="button" class="swatch" data-rgb="168, 85, 247" style="background:#a855f7;" title="Fialová / Víno"></button>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:0.84rem; color:var(--text-muted); cursor:pointer;">
+            <input type="checkbox" id="use-photo-watermark" checked style="accent-color:var(--accent);" />
+            Použít výřez etikety z fotky jako vodoznak (jinak text názvu)
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Název lahve *</label>
+          <input type="text" id="entry-name" class="form-control" placeholder="Např. Johnnie Walker Black Label" required />
+        </div>
+
+        <div class="two-cols">
+          <div class="form-group">
+            <label class="form-label">Kategorie</label>
+            <select id="entry-category" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Poddruh</label>
+            <select id="entry-subcategory" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Moje hodnocení (0 – 5 ★)</label>
+          <div class="star-picker">
+            <input type="range" id="entry-rating" min="0" max="5" step="0.1" value="4.5" />
+            <div class="rating-badge" id="entry-rating-val">4.5 ★</div>
+          </div>
+        </div>
+
+        <div class="two-cols">
+          <div class="form-group">
+            <label class="form-label">Obsah alkoholu (%)</label>
+            <input type="text" id="entry-abv" inputmode="decimal" class="form-control" placeholder="Např. 40" />
+            <div class="preset-chips">
+              <button type="button" class="chip-btn abv-chip" data-val="40">40 %</button>
+              <button type="button" class="chip-btn abv-chip" data-val="38">38 %</button>
+              <button type="button" class="chip-btn abv-chip" data-val="12">12 %</button>
+              <button type="button" class="chip-btn abv-chip" data-val="4,4">4,4 %</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cena pořízení (Kč)</label>
+            <input type="number" id="entry-price" inputmode="numeric" class="form-control" placeholder="Např. 799" />
+          </div>
+        </div>
+
+        <div class="two-cols">
+          <div class="form-group">
+            <label class="form-label">Datum pořízení</label>
+            <input type="date" id="entry-date" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Původ / Země</label>
+            <input type="text" id="entry-origin" class="form-control" placeholder="Např. Skotsko" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Místo pořízení (obchod / město)</label>
+          <input type="text" id="entry-place" class="form-control" placeholder="Např. Praha / Makro" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Moje poznámky</label>
+          <textarea id="entry-notes" class="form-control" rows="4" placeholder="Jak chutnala, k čemu se hodí, jestli koupit znovu..."></textarea>
+        </div>
+
+        <button type="submit" class="primary-action-btn">Uložit lahev</button>
+        <button type="button" class="danger-btn" id="delete-entry-btn" style="display:none;">Smazat tuto lahev</button>
+      </form>
+    </div>
+
+    <!-- VIEW 4: CATEGORIES MANAGER -->
+    <div id="view-categories" class="view">
+      <div class="top-header">
+        <div>
+          <h1 class="page-title">Kategorie</h1>
+          <div class="subtitle">Správa druhů a poddruhů alkoholu</div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="form-label">Přidat novou hlavní kategorii</div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="new-cat-input" class="form-control" placeholder="Název kategorie (např. Absinth)" />
+          <button type="button" id="add-cat-btn" class="pill active" style="border-radius:12px; padding:0 16px;">Přidat</button>
+        </div>
+      </div>
+
+      <div id="categories-manager-list"></div>
+    </div>
+
+    <!-- VIEW 5: BACKUP & DATA -->
+    <div id="view-backup" class="view">
+      <div class="top-header">
+        <div>
+          <h1 class="page-title">Záloha dat</h1>
+          <div class="subtitle">Offline úložiště v tomto prohlížeči</div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="font-size:1.15rem; margin-bottom:8px;">Exportovat kompletní sbírku</h3>
+        <p style="font-size:0.86rem; color:var(--text-muted); line-height:1.45; margin-top:0;">
+          Stáhne jeden soubor <code>.json</code> se všemi tvými lahvemi, fotkami, hodnocením i vlastními kategoriemi. Ulož si ho na Google Disk nebo do složky Stažené, ať o data nepřijdeš při promazání prohlížeče.
+        </p>
+        <button type="button" class="primary-action-btn" id="export-backup-btn">Stáhnout zálohu do mobilu</button>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="font-size:1.15rem; margin-bottom:8px;">Obnovit ze zálohy</h3>
+        <p style="font-size:0.86rem; color:var(--text-muted); line-height:1.45; margin-top:0;">
+          Nahraje dříve stažený soubor zálohy a sloučí nebo obnoví uložené záznamy.
+        </p>
+        <button type="button" class="pill" id="import-backup-btn" style="width:100%; padding:12px; border-radius:12px; color:var(--text-main);">Vybrat soubor zálohy (.json)</button>
+        <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;" />
+      </div>
+
+      <div class="panel-card" style="font-size:0.82rem; color:var(--text-muted);">
+        Stav databáze: <strong id="backup-stats-text" style="color:var(--text-main);">0 lahví</strong><br/>
+        Poslední záloha: <strong id="last-backup-text" style="color:var(--text-main);">Zatím neprovedena</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Floating Add Button -->
+  <button class="fab-btn" id="fab-add-btn">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+    </svg>
+    + Přidat lahev
+  </button>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="list">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M9 3h6v3l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3V3z"/>
+      </svg>
+      Sbírka
+    </button>
+    <button class="nav-item" data-tab="favorites">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+      Oblíbené
+    </button>
+    <button class="nav-item" data-tab="categories">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+      </svg>
+      Kategorie
+    </button>
+    <button class="nav-item" data-tab="backup">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Záloha
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // --- SERVICE WORKER REGISTRATION ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // --- DEFAULT CATEGORIES ---
+    const DEFAULT_CATEGORIES = [
+      { id: 'whisky', name: 'Whisky & Bourbon', subs: ['Single Malt', 'Blended', 'Bourbon', 'Irská', 'Japonská', 'Žitná (Rye)'] },
+      { id: 'gin', name: 'Gin', subs: ['London Dry', 'Dry Gin', 'Old Tom', 'Ochucený / Sladký'] },
+      { id: 'rum', name: 'Rum', subs: ['Bílý', 'Zlatý / Stařený', 'Tmavý', 'Spiced / Kořeněný', 'Elixír', 'Agricole'] },
+      { id: 'likery', name: 'Bylinné a hořké likéry', subs: ['Bylinný likér', 'Hořký likér', 'Aperitiv', 'Smetanový / Ořechový'] },
+      { id: 'palenky', name: 'Ovocné pálenky', subs: ['Slivovice', 'Hruškovice', 'Meruňkovice', 'Jablkovice / Calvados', 'Ostatní pálenky'] },
+      { id: 'vodka', name: 'Vodka', subs: ['Čistá', 'Ochucená'] },
+      { id: 'tequila', name: 'Tequila & Mezcal', subs: ['Blanco / Silver', 'Reposado', 'Añejo', 'Mezcal'] },
+      { id: 'konak', name: 'Koňak & Brandy', subs: ['Cognac', 'Armagnac', 'Klasické brandy', 'Metaxa / Řecká brandy'] },
+      { id: 'vino', name: 'Víno & Sekt', subs: ['Červené', 'Bílé', 'Růžové', 'Šumivé / Prosecco', 'Portské / Dezertní'] },
+      { id: 'pivo', name: 'Pivo & Speciály', subs: ['Ležák', 'Ale / IPA / APA', 'Kyseláč (Sour)', 'Porter / Stout', 'Pšeničné'] },
+      { id: 'ostatni', name: 'Ostatní', subs: ['Medovina', 'Absinth', 'Cider', 'Jiné'] }
+    ];
+
+    // --- INDEXEDDB WRAPPER ---
+    const DB_NAME = 'AlkoSbirkaDB';
+    const DB_VERSION = 1;
+    let db;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('bottles')) {
+            database.createObjectStore('bottles', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('meta')) {
+            database.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbGetMeta(key) {
+      return new Promise((resolve) => {
+        const tx = db.transaction('meta', 'readonly');
+        const req = tx.objectStore('meta').get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function dbSetMeta(key, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function dbPutBottle(bottle) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('bottles', 'readwrite');
+        tx.objectStore('bottles').put(bottle);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function dbDeleteBottle(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('bottles', 'readwrite');
+        tx.objectStore('bottles').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // --- APP STATE ---
+    let state = {
+      bottles: [],
+      categories: [],
+      activeTab: 'list',
+      selectedCat: 'all',
+      selectedSub: 'all',
+      searchQuery: '',
+      sortMode: 'rating', // 'rating' | 'date' | 'price'
+      currentBottleId: null,
+      tempPhotoDataUrl: '',
+      tempAutoRgb: '229, 160, 29',
+      selectedSwatch: 'auto'
+    };
+
+    // --- HELPERS ---
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function formatDateCz(isoStr) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      return `${parseInt(parts[2], 10)}. ${parseInt(parts[1], 10)}. ${parts[0]}`;
+    }
+
+    function renderStars(rating) {
+      const full = Math.round(Number(rating) || 0);
+      return '★'.repeat(Math.min(5, Math.max(0, full))) + '☆'.repeat(Math.max(0, 5 - full));
+    }
+
+    // Compress uploaded image and extract dominant vibrant color
+    function processImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Detect transparency to decide PNG vs JPEG
+            const sample = ctx.getImageData(0, 0, Math.min(w, 80), Math.min(h, 80)).data;
+            let hasAlpha = false;
+            for (let i = 3; i < sample.length; i += 16) {
+              if (sample[i] < 245) { hasAlpha = true; break; }
+            }
+            const dataUrl = hasAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.84);
+
+            // Extract dominant non-gray, non-black, non-white color from center region
+            const cx = Math.floor(w * 0.2);
+            const cy = Math.floor(h * 0.15);
+            const cw = Math.max(1, Math.floor(w * 0.6));
+            const ch = Math.max(1, Math.floor(h * 0.7));
+            const data = ctx.getImageData(cx, cy, cw, ch).data;
+
+            let bestR = 229, bestG = 160, bestB = 29, bestScore = -1;
+            const buckets = {};
+
+            for (let i = 0; i < data.length; i += 16) {
+              const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+              if (a < 180) continue;
+              const max = Math.max(r, g, b);
+              const min = Math.min(r, g, b);
+              const sat = max === 0 ? 0 : (max - min) / max;
+              const lum = (r + g + b) / 3;
+              if (lum < 28 || lum > 235) continue;
+
+              const key = `${Math.round(r / 32) * 32},${Math.round(g / 32) * 32},${Math.round(b / 32) * 32}`;
+              if (!buckets[key]) buckets[key] = { r: 0, g: 0, b: 0, count: 0, sat };
+              buckets[key].r += r;
+              buckets[key].g += g;
+              buckets[key].b += b;
+              buckets[key].count += 1;
+            }
+
+            for (const k in buckets) {
+              const bkt = buckets[k];
+              const score = bkt.count * (0.35 + bkt.sat * 2.2);
+              if (score > bestScore) {
+                bestScore = score;
+                bestR = Math.round(bkt.r / bkt.count);
+                bestG = Math.round(bkt.g / bkt.count);
+                bestB = Math.round(bkt.b / bkt.count);
+              }
+            }
+
+            // Boost brightness slightly so accent stays legible on dark UI
+            const boost = Math.max(1, 165 / Math.max(bestR, bestG, bestB, 1));
+            bestR = Math.min(245, Math.round(bestR * Math.min(boost, 1.35)));
+            bestG = Math.min(245, Math.round(bestG * Math.min(boost, 1.35)));
+            bestB = Math.min(245, Math.round(bestB * Math.min(boost, 1.35)));
+
+            resolve({ dataUrl, rgb: `${bestR}, ${bestG}, ${bestB}` });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function applyThemeRgb(rgb, bottle = null) {
+      const activeRgb = rgb || '229, 160, 29';
+      document.documentElement.style.setProperty('--glow-rgb', activeRgb);
+      document.documentElement.style.setProperty('--accent', `rgb(${activeRgb})`);
+
+      const backdrop = document.getElementById('dynamic-backdrop');
+      const wmImg = document.getElementById('backdrop-watermark-img');
+      const wmText = document.getElementById('backdrop-watermark-text');
+
+      if (bottle) {
+        backdrop.classList.add('active');
+        if (bottle.photo && bottle.usePhotoWatermark !== false) {
+          wmImg.src = bottle.photo;
+          wmImg.style.display = 'block';
+          wmText.textContent = '';
+        } else {
+          wmImg.style.display = 'none';
+          wmImg.removeAttribute('src');
+          const words = (bottle.name || '').toUpperCase();
+          wmText.innerHTML = `${words}<br/>${words}`;
+        }
+      } else {
+        backdrop.classList.remove('active');
+        document.documentElement.style.setProperty('--glow-rgb', '229, 160, 29');
+        document.documentElement.style.setProperty('--accent', '#e5a01d');
+      }
+    }
+
+    // --- NAVIGATION ---
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+
+      const fab = document.getElementById('fab-add-btn');
+      const nav = document.querySelector('.bottom-nav');
+      if (viewId === 'view-detail' || viewId === 'view-form') {
+        fab.style.display = 'none';
+        nav.style.display = 'none';
+      } else {
+        fab.style.display = 'flex';
+        nav.style.display = 'flex';
+        applyThemeRgb(null, null);
+      }
+      window.scrollTo(0, 0);
+    }
+
+    // --- RENDER LIST ---
+    function renderList() {
+      const total = state.bottles.length;
+      const favCount = state.bottles.filter(b => b.favorite).length;
+      document.getElementById('collection-stats').textContent =
+        state.activeTab === 'favorites'
+          ? `${favCount} oblíbených • Osobní sbírka`
+          : `${total} ${total === 1 ? 'lahev' : (total >= 2 && total <= 4 ? 'lahve' : 'lahví')} • Osobní sbírka`;
+
+      // Category pills
+      const catRow = document.getElementById('category-pills');
+      catRow.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.className = `pill ${state.selectedCat === 'all' ? 'active' : ''}`;
+      allBtn.textContent = 'Vše';
+      allBtn.onclick = () => {
+        state.selectedCat = 'all';
+        state.selectedSub = 'all';
+        renderList();
+      };
+      catRow.appendChild(allBtn);
+
+      state.categories.forEach(cat => {
+        const hasBottles = state.bottles.some(b => b.categoryId === cat.id);
+        if (!hasBottles && state.bottles.length > 0 && state.selectedCat !== cat.id) return;
+        const btn = document.createElement('button');
+        btn.className = `pill ${state.selectedCat === cat.id ? 'active' : ''}`;
+        btn.textContent = cat.name;
+        btn.onclick = () => {
+          state.selectedCat = cat.id;
+          state.selectedSub = 'all';
+          renderList();
+        };
+        catRow.appendChild(btn);
+      });
+
+      // Subcategory pills
+      const subRow = document.getElementById('subcategory-pills');
+      if (state.selectedCat !== 'all') {
+        const catObj = state.categories.find(c => c.id === state.selectedCat);
+        if (catObj && catObj.subs && catObj.subs.length > 0) {
+          subRow.style.display = 'flex';
+          subRow.innerHTML = '';
+          const allSubBtn = document.createElement('button');
+          allSubBtn.className = `pill sub-pill ${state.selectedSub === 'all' ? 'active' : ''}`;
+          allSubBtn.textContent = `Vše (${catObj.name})`;
+          allSubBtn.onclick = () => {
+            state.selectedSub = 'all';
+            renderList();
+          };
+          subRow.appendChild(allSubBtn);
+
+          catObj.subs.forEach(sub => {
+            const sBtn = document.createElement('button');
+            sBtn.className = `pill sub-pill ${state.selectedSub === sub ? 'active' : ''}`;
+            sBtn.textContent = sub;
+            sBtn.onclick = () => {
+              state.selectedSub = sub;
+              renderList();
+            };
+            subRow.appendChild(sBtn);
+          });
+        } else {
+          subRow.style.display = 'none';
+        }
+      } else {
+        subRow.style.display = 'none';
+      }
+
+      // Filter & Search
+      const q = state.searchQuery.trim().toLowerCase();
+      let filtered = state.bottles.filter(b => {
+        if (state.activeTab === 'favorites' && !b.favorite) return false;
+        if (state.selectedCat !== 'all' && b.categoryId !== state.selectedCat) return false;
+        if (state.selectedSub !== 'all' && b.subcategory !== state.selectedSub) return false;
+        if (q) {
+          const hay = `${b.name} ${b.subcategory || ''} ${b.place || ''} ${b.origin || ''} ${b.notes || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Sort
+      filtered.sort((a, b) => {
+        if (state.sortMode === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+        if (state.sortMode === 'date') return (b.date || '').localeCompare(a.date || '');
+        if (state.sortMode === 'price') return (Number(b.price) || 0) - (Number(a.price) || 0);
+        return 0;
+      });
+
+      document.getElementById('filtered-count').textContent = `Zobrazeno: ${filtered.length}`;
+      const sortNames = { rating: 'Nejlepší ↓', date: 'Nejnovější ↓', price: 'Nejdražší ↓' };
+      document.getElementById('sort-label').textContent = sortNames[state.sortMode];
+
+      const listEl = document.getElementById('bottle-list');
+      listEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <h3>Zatím tu žádné lahve nejsou</h3>
+            <p style="font-size:0.88rem;">Klepni vpravo dole na <strong>+ Přidat lahev</strong> a ulož svůj první kousek do sbírky.</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(bottle => {
+        const catObj = state.categories.find(c => c.id === bottle.categoryId);
+        const badgeText = bottle.subcategory || (catObj ? catObj.name : '');
+        const rgb = bottle.themeRgb || '229, 160, 29';
+
+        const card = document.createElement('div');
+        card.className = 'bottle-card';
+        card.style.setProperty('--card-rgb', rgb);
+        card.style.setProperty('--card-accent', `rgb(${rgb})`);
+
+        const metaParts = [];
+        metaParts.push(`<span class="card-rating">${Number(bottle.rating).toFixed(1)} ★</span>`);
+        if (bottle.price) metaParts.push(`${bottle.price} Kč`);
+        if (bottle.date) metaParts.push(formatDateCz(bottle.date));
+
+        card.innerHTML = `
+          <div class="card-thumb-wrap">
+            ${bottle.photo
+              ? `<img src="${bottle.photo}" alt="${bottle.name}" />`
+              : `<svg class="card-thumb-placeholder" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3h6v3l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3V3z"/></svg>`
+            }
+          </div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <div class="card-title">${bottle.name}</div>
+              ${badgeText ? `<span class="card-tag">${badgeText}</span>` : ''}
+            </div>
+            <div class="card-meta">${metaParts.join(' • ')}</div>
+            ${bottle.notes ? `<div class="card-note">${bottle.notes}</div>` : ''}
+          </div>
+        `;
+        card.onclick = () => openDetail(bottle.id);
+        listEl.appendChild(card);
+      });
+    }
+
+    // --- DETAIL VIEW ---
+    function openDetail(id) {
+      const bottle = state.bottles.find(b => b.id === id);
+      if (!bottle) return;
+      state.currentBottleId = id;
+
+      applyThemeRgb(bottle.themeRgb || '229, 160, 29', bottle);
+
+      const hero = document.getElementById('detail-hero');
+      const img = document.getElementById('detail-img');
+      if (bottle.photo) {
+        hero.style.display = 'flex';
+        img.src = bottle.photo;
+      } else {
+        hero.style.display = 'none';
+      }
+
+      document.getElementById('detail-title').textContent = bottle.name;
+      const catObj = state.categories.find(c => c.id === bottle.categoryId);
+      const catLabel = [bottle.subcategory, catObj ? catObj.name : ''].filter(Boolean).join(' • ');
+      const catPill = document.getElementById('detail-cat-pill');
+      if (catLabel) {
+        catPill.style.display = 'inline-block';
+        catPill.textContent = catLabel;
+      } else {
+        catPill.style.display = 'none';
+      }
+
+      document.getElementById('detail-rating-num').textContent = Number(bottle.rating).toFixed(1);
+      document.getElementById('detail-stars').textContent = renderStars(bottle.rating);
+
+      const subParts = [];
+      if (bottle.abv) subParts.push(`${bottle.abv} % alk.`);
+      if (bottle.origin) subParts.push(bottle.origin);
+      if (bottle.price) subParts.push(`${bottle.price} Kč`);
+      document.getElementById('detail-subline').textContent = subParts.join(' • ');
+
+      document.getElementById('detail-notes').textContent = bottle.notes || 'Bez poznámek.';
+      const footerParts = [];
+      if (bottle.date) footerParts.push(`Hodnoceno: ${formatDateCz(bottle.date)}`);
+      if (bottle.place) footerParts.push(`Pořízeno: ${bottle.place}`);
+      document.getElementById('detail-notes-footer').textContent = footerParts.join(' • ');
+
+      document.getElementById('spec-date-row').style.display = bottle.date ? 'flex' : 'none';
+      document.getElementById('spec-date').textContent = formatDateCz(bottle.date);
+
+      document.getElementById('spec-place-row').style.display = bottle.place ? 'flex' : 'none';
+      document.getElementById('spec-place').textContent = bottle.place;
+
+      document.getElementById('spec-price-row').style.display = bottle.price ? 'flex' : 'none';
+      document.getElementById('spec-price').textContent = `${bottle.price} Kč`;
+
+      const favIcon = document.getElementById('detail-fav-icon');
+      favIcon.setAttribute('fill', bottle.favorite ? 'currentColor' : 'none');
+
+      switchView('view-detail');
+    }
+
+    // --- FORM VIEW ---
+    function populateFormSelects(selectedCatId, selectedSubVal) {
+      const catSel = document.getElementById('entry-category');
+      catSel.innerHTML = '';
+      state.categories.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.name;
+        catSel.appendChild(opt);
+      });
+      const addCatOpt = document.createElement('option');
+      addCatOpt.value = '__new_cat__';
+      addCatOpt.textContent = '+ Přidat vlastní kategorii...';
+      catSel.appendChild(addCatOpt);
+
+      if (selectedCatId && state.categories.some(c => c.id === selectedCatId)) {
+        catSel.value = selectedCatId;
+      }
+      populateSubSelect(catSel.value, selectedSubVal);
+    }
+
+    function populateSubSelect(catId, selectedSubVal) {
+      const subSel = document.getElementById('entry-subcategory');
+      subSel.innerHTML = '';
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = '— Bez poddruhu —';
+      subSel.appendChild(emptyOpt);
+
+      const catObj = state.categories.find(c => c.id === catId);
+      if (catObj && catObj.subs) {
+        catObj.subs.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s;
+          opt.textContent = s;
+          subSel.appendChild(opt);
+        });
+      }
+      const addSubOpt = document.createElement('option');
+      addSubOpt.value = '__new_sub__';
+      addSubOpt.textContent = '+ Přidat vlastní poddruh...';
+      subSel.appendChild(addSubOpt);
+
+      if (selectedSubVal) subSel.value = selectedSubVal;
+    }
+
+    function openForm(bottle = null) {
+      document.getElementById('bottle-form').reset();
+      state.tempPhotoDataUrl = bottle ? (bottle.photo || '') : '';
+      state.tempAutoRgb = bottle ? (bottle.themeRgb || '229, 160, 29') : '229, 160, 29';
+      state.selectedSwatch = bottle && bottle.customSwatch ? bottle.customSwatch : 'auto';
+
+      document.querySelectorAll('.swatch').forEach(sw => {
+        sw.classList.toggle('selected', sw.dataset.rgb === state.selectedSwatch);
+      });
+
+      const prevWrap = document.getElementById('photo-preview-wrap');
+      const prevImg = document.getElementById('form-photo-preview');
+      if (state.tempPhotoDataUrl) {
+        prevWrap.style.display = 'inline-block';
+        prevImg.src = state.tempPhotoDataUrl;
+      } else {
+        prevWrap.style.display = 'none';
+      }
+
+      if (bottle) {
+        document.getElementById('form-header-title').textContent = 'Upravit lahev';
+        document.getElementById('entry-id').value = bottle.id;
+        document.getElementById('entry-name').value = bottle.name || '';
+        populateFormSelects(bottle.categoryId, bottle.subcategory);
+        document.getElementById('entry-rating').value = bottle.rating ?? 4.5;
+        document.getElementById('entry-rating-val').textContent = `${Number(bottle.rating ?? 4.5).toFixed(1)} ★`;
+        document.getElementById('entry-abv').value = bottle.abv || '';
+        document.getElementById('entry-price').value = bottle.price || '';
+        document.getElementById('entry-date').value = bottle.date || '';
+        document.getElementById('entry-origin').value = bottle.origin || '';
+        document.getElementById('entry-place').value = bottle.place || '';
+        document.getElementById('entry-notes').value = bottle.notes || '';
+        document.getElementById('use-photo-watermark').checked = bottle.usePhotoWatermark !== false;
+        document.getElementById('delete-entry-btn').style.display = 'block';
+      } else {
+        document.getElementById('form-header-title').textContent = 'Nová lahev';
+        document.getElementById('entry-id').value = '';
+        populateFormSelects(state.categories[0]?.id, '');
+        document.getElementById('entry-rating').value = 4.5;
+        document.getElementById('entry-rating-val').textContent = '4.5 ★';
+        document.getElementById('entry-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('use-photo-watermark').checked = true;
+        document.getElementById('delete-entry-btn').style.display = 'none';
+      }
+
+      switchView('view-form');
+    }
+
+    // --- CATEGORIES MANAGER ---
+    function renderCategoriesManager() {
+      const wrap = document.getElementById('categories-manager-list');
+      wrap.innerHTML = '';
+      state.categories.forEach(cat => {
+        const card = document.createElement('div');
+        card.className = 'panel-card';
+        card.innerHTML = `
+          <div class="cat-header-row">
+            <span class="cat-name">${cat.name}</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="chip-btn add-sub-cat-btn" data-id="${cat.id}">+ Poddruh</button>
+              <button type="button" class="chip-btn del-cat-btn" data-id="${cat.id}" style="color:#fca5a5;">Smazat</button>
+            </div>
+          </div>
+          <div class="sub-tags">
+            ${(cat.subs || []).map(s => `
+              <span class="sub-tag-item">
+                ${s}
+                <button type="button" class="del-sub-btn" data-cat="${cat.id}" data-sub="${s}">✕</button>
+              </span>
+            `).join('')}
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+
+      wrap.querySelectorAll('.add-sub-cat-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const name = prompt('Název nového poddruhu:');
+          if (!name || !name.trim()) return;
+          const cat = state.categories.find(c => c.id === btn.dataset.id);
+          if (cat && !cat.subs.includes(name.trim())) {
+            cat.subs.push(name.trim());
+            await dbSetMeta('categories', state.categories);
+            renderCategoriesManager();
+            showToast('Poddruh přidán');
+          }
+        };
+      });
+
+      wrap.querySelectorAll('.del-cat-btn').forEach(btn => {
+        btn.onclick = async () => {
+          if (!confirm('Opravdu smazat tuto kategorii?')) return;
+          state.categories = state.categories.filter(c => c.id !== btn.dataset.id);
+          await dbSetMeta('categories', state.categories);
+          renderCategoriesManager();
+          showToast('Kategorie smazána');
+        };
+      });
+
+      wrap.querySelectorAll('.del-sub-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const cat = state.categories.find(c => c.id === btn.dataset.cat);
+          if (cat) {
+            cat.subs = cat.subs.filter(s => s !== btn.dataset.sub);
+            await dbSetMeta('categories', state.categories);
+            renderCategoriesManager();
+          }
+        };
+      });
+    }
+
+    // --- BACKUP ---
+    async function renderBackupView() {
+      document.getElementById('backup-stats-text').textContent = `${state.bottles.length} uložených lahví`;
+      const last = await dbGetMeta('lastBackup');
+      document.getElementById('last-backup-text').textContent = last || 'Zatím neprovedena';
+    }
+
+    // --- INIT & EVENT LISTENERS ---
+    async function init() {
+      await openDB();
+      state.bottles = await dbGetAll('bottles');
+      const savedCats = await dbGetMeta('categories');
+      if (savedCats && Array.isArray(savedCats) && savedCats.length > 0) {
+        state.categories = savedCats;
+      } else {
+        state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        await dbSetMeta('categories', state.categories);
+      }
+
+      renderList();
+
+      // Search
+      const searchInput = document.getElementById('search-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+      searchInput.addEventListener('input', () => {
+        state.searchQuery = searchInput.value;
+        clearBtn.style.display = state.searchQuery ? 'block' : 'none';
+        renderList();
+      });
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        clearBtn.style.display = 'none';
+        renderList();
+      });
+
+      // Sort
+      document.getElementById('sort-toggle-btn').addEventListener('click', () => {
+        const order = ['rating', 'date', 'price'];
+        state.sortMode = order[(order.indexOf(state.sortMode) + 1) % order.length];
+        renderList();
+      });
+
+      // Bottom Tabs
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.dataset.tab;
+          state.activeTab = tab;
+          if (tab === 'list' || tab === 'favorites') {
+            switchView('view-list');
+            renderList();
+          } else if (tab === 'categories') {
+            switchView('view-categories');
+            renderCategoriesManager();
+          } else if (tab === 'backup') {
+            switchView('view-backup');
+            renderBackupView();
+          }
+        });
+      });
+
+      // FAB Add
+      document.getElementById('fab-add-btn').addEventListener('click', () => openForm(null));
+
+      // Detail Actions
+      document.getElementById('detail-back-btn').addEventListener('click', () => {
+        switchView('view-list');
+        renderList();
+      });
+      document.getElementById('detail-edit-btn').addEventListener('click', () => {
+        const b = state.bottles.find(x => x.id === state.currentBottleId);
+        if (b) openForm(b);
+      });
+      document.getElementById('detail-fav-btn').addEventListener('click', async () => {
+        const b = state.bottles.find(x => x.id === state.currentBottleId);
+        if (!b) return;
+        b.favorite = !b.favorite;
+        await dbPutBottle(b);
+        document.getElementById('detail-fav-icon').setAttribute('fill', b.favorite ? 'currentColor' : 'none');
+        showToast(b.favorite ? 'Přidáno do oblíbených' : 'Odebráno z oblíbených');
+      });
+
+      // Form Actions
+      document.getElementById('form-cancel-btn').addEventListener('click', () => {
+        if (state.currentBottleId) {
+          openDetail(state.currentBottleId);
+        } else {
+          switchView('view-list');
+          renderList();
+        }
+      });
+
+      document.getElementById('photo-drop-area').addEventListener('click', () => {
+        document.getElementById('photo-file-input').click();
+      });
+
+      document.getElementById('photo-file-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        showToast('Zpracovávám fotku a barvy...');
+        const { dataUrl, rgb } = await processImageFile(file);
+        state.tempPhotoDataUrl = dataUrl;
+        state.tempAutoRgb = rgb;
+        document.getElementById('photo-preview-wrap').style.display = 'inline-block';
+        document.getElementById('form-photo-preview').src = dataUrl;
+      });
+
+      document.querySelectorAll('.swatch').forEach(sw => {
+        sw.addEventListener('click', () => {
+          document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+          sw.classList.add('selected');
+          state.selectedSwatch = sw.dataset.rgb;
+        });
+      });
+
+      document.getElementById('entry-category').addEventListener('change', async (e) => {
+        if (e.target.value === '__new_cat__') {
+          const name = prompt('Název nové kategorie:');
+          if (name && name.trim()) {
+            const newId = 'cat_' + Date.now();
+            state.categories.push({ id: newId, name: name.trim(), subs: [] });
+            await dbSetMeta('categories', state.categories);
+            populateFormSelects(newId, '');
+          } else {
+            populateFormSelects(state.categories[0]?.id, '');
+          }
+        } else {
+          populateSubSelect(e.target.value, '');
+        }
+      });
+
+      document.getElementById('entry-subcategory').addEventListener('change', async (e) => {
+        if (e.target.value === '__new_sub__') {
+          const catId = document.getElementById('entry-category').value;
+          const name = prompt('Název nového poddruhu:');
+          if (name && name.trim()) {
+            const cat = state.categories.find(c => c.id === catId);
+            if (cat) {
+              cat.subs.push(name.trim());
+              await dbSetMeta('categories', state.categories);
+              populateSubSelect(catId, name.trim());
+            }
+          } else {
+            e.target.value = '';
+          }
+        }
+      });
+
+      document.getElementById('entry-rating').addEventListener('input', (e) => {
+        document.getElementById('entry-rating-val').textContent = `${Number(e.target.value).toFixed(1)} ★`;
+      });
+
+      document.querySelectorAll('.abv-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('entry-abv').value = btn.dataset.val;
+        });
+      });
+
+      document.getElementById('bottle-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const existingId = document.getElementById('entry-id').value;
+        const existing = existingId ? state.bottles.find(b => b.id === existingId) : null;
+
+        const finalRgb = state.selectedSwatch === 'auto' ? state.tempAutoRgb : state.selectedSwatch;
+        const bottle = {
+          id: existingId || 'b_' + Date.now(),
+          name: document.getElementById('entry-name').value.trim(),
+          categoryId: document.getElementById('entry-category').value,
+          subcategory: document.getElementById('entry-subcategory').value,
+          rating: parseFloat(document.getElementById('entry-rating').value),
+          abv: document.getElementById('entry-abv').value.trim(),
+          price: document.getElementById('entry-price').value.trim(),
+          date: document.getElementById('entry-date').value,
+          origin: document.getElementById('entry-origin').value.trim(),
+          place: document.getElementById('entry-place').value.trim(),
+          notes: document.getElementById('entry-notes').value.trim(),
+          photo: state.tempPhotoDataUrl,
+          themeRgb: finalRgb,
+          customSwatch: state.selectedSwatch,
+          usePhotoWatermark: document.getElementById('use-photo-watermark').checked,
+          favorite: existing ? existing.favorite : false
+        };
+
+        await dbPutBottle(bottle);
+        state.bottles = await dbGetAll('bottles');
+        showToast('Lahev uložena');
+        openDetail(bottle.id);
+      });
+
+      document.getElementById('delete-entry-btn').addEventListener('click', async () => {
+        const id = document.getElementById('entry-id').value;
+        if (!id || !confirm('Opravdu chceš tuto lahev smazat?')) return;
+        await dbDeleteBottle(id);
+        state.bottles = await dbGetAll('bottles');
+        state.currentBottleId = null;
+        showToast('Lahev smazána');
+        switchView('view-list');
+        renderList();
+      });
+
+      // Categories Add
+      document.getElementById('add-cat-btn').addEventListener('click', async () => {
+        const inp = document.getElementById('new-cat-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        state.categories.push({ id: 'cat_' + Date.now(), name: val, subs: [] });
+        await dbSetMeta('categories', state.categories);
+        inp.value = '';
+        renderCategoriesManager();
+        showToast('Kategorie přidána');
+      });
+
+      // Backup Export & Import
+      document.getElementById('export-backup-btn').addEventListener('click', async () => {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          categories: state.categories,
+          bottles: state.bottles
+        };
+        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().split('T')[0];
+        a.href = url;
+        a.download = `alko-sbirka-zaloha-${dateStr}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        const nowLabel = formatDateCz(dateStr);
+        await dbSetMeta('lastBackup', nowLabel);
+        renderBackupView();
+        showToast('Záloha stažena');
+      });
+
+      document.getElementById('import-backup-btn').addEventListener('click', () => {
+        document.getElementById('import-file-input').click();
+      });
+
+      document.getElementById('import-file-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (Array.isArray(data.categories)) {
+            state.categories = data.categories;
+            await dbSetMeta('categories', state.categories);
+          }
+          if (Array.isArray(data.bottles)) {
+            for (const b of data.bottles) {
+              await dbPutBottle(b);
+            }
+            state.bottles = await dbGetAll('bottles');
+          }
+          renderBackupView();
+          showToast(`Obnoveno ${data.bottles?.length || 0} lahví`);
+        } catch (err) {
+          alert('Soubor zálohy se nepodařilo načíst.');
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
