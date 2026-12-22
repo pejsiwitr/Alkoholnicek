@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moje-sbirka-v1';
+const CACHE_NAME = 'alkoholnicek-v1';
 const ASSETS = [
   './',
   './index.html',

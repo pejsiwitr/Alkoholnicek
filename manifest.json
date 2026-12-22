@@ -1,6 +1,6 @@
 {
-  "name": "Moje sbírka alkoholu",
-  "short_name": "Moje sbírka",
+  "name": "Alkoholníček",
+  "short_name": "Alkoholníček",
   "description": "Osobní offline katalog a hodnocení lahví",
   "start_url": "./index.html",
   "display": "standalone",
